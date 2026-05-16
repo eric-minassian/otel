@@ -1,0 +1,25 @@
+{
+  "name": "otel-reference",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Industry-standard OpenTelemetry reference: React + Fastify on AWS with aws-otel-collector",
+  "type": "module",
+  "scripts": {
+    "typecheck": "pnpm -r --parallel typecheck",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "format": "biome format --write .",
+    "build": "pnpm -r build",
+    "test": "pnpm -r --parallel test",
+    "dev": "pnpm -r --parallel --filter './apps/*' dev",
+    "dev:infra": "docker compose -f infra/docker-compose.yml up"
+  },
+  "packageManager": "pnpm@9.12.0",
+  "engines": {
+    "node": ">=20.11.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "typescript": "^5.6.3"
+  }
+}

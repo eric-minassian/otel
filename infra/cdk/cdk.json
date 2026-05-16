@@ -1,0 +1,14 @@
+{
+  "app": "npx tsx bin/app.ts",
+  "context": {
+    "aws:cdk:disable-stack-trace": true,
+    "@aws-cdk/aws-lambda:recognizeLayerVersion": true,
+    "@aws-cdk/core:checkSecretUsage": true,
+    "@aws-cdk/aws-ecs:disableExplicitDeploymentControllerForCircuitBreaker": true,
+    "@aws-cdk/core:target-partitions": ["aws"]
+  },
+  "watch": {
+    "include": ["lib/**", "bin/**", "config/**"],
+    "exclude": ["node_modules", "cdk.out"]
+  }
+}

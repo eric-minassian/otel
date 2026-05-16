@@ -1,0 +1,55 @@
+# Gateway collector — fronts browser traffic from CloudFront.
+# Browsers cannot reach an ECS task sidecar, so RUM/OTLP traffic lands here.
+extensions:
+  health_check: {}
+
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+        cors:
+          allowed_origins: ["https://*"]
+          allowed_headers: ["*"]
+
+processors:
+  memory_limiter: { check_interval: 1s, limit_percentage: 80, spike_limit_percentage: 25 }
+  batch: { timeout: 5s, send_batch_size: 512 }
+  resource/web:
+    attributes:
+      - { key: telemetry.source, value: browser, action: insert }
+  attributes/pii_scrub:
+    actions:
+      - { key: user.email, action: hash }
+      - { key: http.request.header.cookie, action: delete }
+      - { key: http.request.header.authorization, action: delete }
+  # Tail sampling on the gateway: keep all errors + 10% baseline.
+  tail_sampling:
+    decision_wait: 5s
+    policies:
+      - name: errors
+        type: status_code
+        status_code: { status_codes: [ERROR] }
+      - name: baseline
+        type: probabilistic
+        probabilistic: { sampling_percentage: 10 }
+
+exporters:
+  awsxray:
+    region: ${env:AWS_REGION}
+  awsemf:
+    region: ${env:AWS_REGION}
+    namespace: OtelRef/Web
+    log_group_name: /otel-ref/web/metrics
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, resource/web, attributes/pii_scrub, tail_sampling, batch]
+      exporters: [awsxray]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, resource/web, batch]
+      exporters: [awsemf]
